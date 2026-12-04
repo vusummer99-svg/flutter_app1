@@ -61,6 +61,12 @@ public class VerifyEmailDto
     public string Code { get; set; } = string.Empty;
 }
 
+public class ResendOtpDto
+{
+    public string Email { get; set; } = string.Empty;
+    public string Purpose { get; set; } = "register"; // "register" hoặc "reset_password"
+}
+
 public class OAuthLoginDto
 {
     public string Provider { get; set; } = string.Empty; // "Google", "Facebook", "Zalo"

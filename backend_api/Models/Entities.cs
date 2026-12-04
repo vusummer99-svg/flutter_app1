@@ -69,6 +69,9 @@ public class User
     public ICollection<Order> Orders { get; set; } = new List<Order>();
     public ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
     public HealthProfile? HealthProfile { get; set; }
+    // OTP mới lưu ở bảng OtpCodes (hash HMAC). Hai cột cũ EmailVerificationCode /
+    // PasswordResetToken giữ lại để tương thích dữ liệu cũ, không dùng để lưu mã OTP nữa.
+    public ICollection<OtpCode> OtpCodes { get; set; } = new List<OtpCode>();
 }
 
 public class Category

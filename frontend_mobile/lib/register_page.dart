@@ -146,17 +146,15 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _isLoading = false);
 
     if (res.success) {
-      // OTP verification dialog with auto-filled test OTP
-      final otp = res.data?.toString();
-      _showOtpDialog(email, otp);
+      // Backend mới không trả mã OTP nữa — user nhập mã 6 số từ Gmail.
+      _showOtpDialog(email);
     } else {
       setState(() => _error = res.message);
     }
   }
 
-  void _showOtpDialog(String email, [String? initialOtp]) {
-    final otpCtrl = TextEditingController(text: initialOtp ?? '');
-    String? currentOtp = initialOtp;
+  void _showOtpDialog(String email) {
+    final otpCtrl = TextEditingController();
 
     showDialog(
       context: context,
@@ -175,41 +173,12 @@ class _RegisterPageState extends State<RegisterPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Mã OTP xác thực đã được cấp cho tài khoản: $email'),
+                Text('Mã OTP 6 số đã được gửi về Gmail: $email\nMã có hiệu lực 5 phút, sai 5 lần sẽ bị khoá.'),
                 const SizedBox(height: 10),
-                if (currentOtp != null && currentOtp!.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.shade300),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.verified, color: Colors.green, size: 18),
-                            SizedBox(width: 6),
-                            Text('Mã OTP để bạn thử nghiệm:', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13)),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        SelectableText(
-                          currentOtp!,
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 4, color: Colors.green),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text('(Hệ thống đã tự động điền sẵn mã OTP bên dưới để bạn test nhanh)', style: TextStyle(fontSize: 11, color: Colors.black54)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
                 TextField(
                   controller: otpCtrl,
                   keyboardType: TextInputType.number,
+                  maxLength: 6,
                   decoration: const InputDecoration(
                     labelText: 'Mã OTP (6 chữ số)',
                     border: OutlineInputBorder(),
@@ -221,16 +190,8 @@ class _RegisterPageState extends State<RegisterPage> {
                   alignment: Alignment.centerRight,
                   child: TextButton.icon(
                     onPressed: () async {
-                      final r = await MemberRepository.sendVerificationEmail(email);
-                      if (r.success && r.data != null) {
-                        setDialogState(() {
-                          currentOtp = r.data.toString();
-                          otpCtrl.text = currentOtp!;
-                        });
-                        showMessage(ctx, 'Đã cấp lại mã OTP mới: $currentOtp');
-                      } else {
-                        showMessage(ctx, r.message, isError: !r.success);
-                      }
+                      final r = await MemberRepository.resendOtp(email, 'register');
+                      showMessage(ctx, r.message, isError: !r.success);
                     },
                     icon: const Icon(Icons.refresh, size: 16),
                     label: const Text('GỬI LẠI MÃ OTP', style: TextStyle(fontSize: 12)),

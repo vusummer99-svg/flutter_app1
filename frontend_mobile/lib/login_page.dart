@@ -201,7 +201,6 @@ class _LoginPageState extends State<LoginPage> {
     final emailCtrl = TextEditingController();
     final otpCtrl = TextEditingController();
     final passCtrl = TextEditingController();
-    String? currentOtp;
 
     showDialog(
       context: context,
@@ -234,15 +233,8 @@ class _LoginPageState extends State<LoginPage> {
                       return;
                     }
                     final r = await MemberRepository.forgotPassword(emailCtrl.text.trim());
-                    if (r.success && r.data != null) {
-                      setDialogState(() {
-                        currentOtp = r.data.toString();
-                        otpCtrl.text = currentOtp!;
-                      });
-                      showMessage(ctx, 'Đã lấy mã OTP: $currentOtp (Đã tự động điền)');
-                    } else {
-                      showMessage(ctx, r.message.isNotEmpty ? r.message : 'Đã gửi mã OTP đến email!');
-                    }
+                    // Backend mới không trả mã OTP nữa — mã chỉ có trong Gmail.
+                    showMessage(ctx, r.message.isNotEmpty ? r.message : 'Đã gửi mã OTP đến email!', isError: !r.success);
                   },
                   icon: const Icon(Icons.send, size: 16),
                   label: const Text('GỬI MÃ OTP'),
@@ -252,41 +244,12 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (currentOtp != null && currentOtp!.isNotEmpty) ...[
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.green.shade300),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.verified, color: Colors.green, size: 16),
-                            SizedBox(width: 6),
-                            Text('Mã OTP khôi phục mật khẩu:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        SelectableText(
-                          currentOtp!,
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 4, color: Colors.green),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text('(Hệ thống đã tự động điền sẵn vào ô mã OTP bên dưới)', style: TextStyle(fontSize: 11, color: Colors.black54)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
                 TextField(
                   controller: otpCtrl,
                   keyboardType: TextInputType.number,
+                  maxLength: 6,
                   decoration: const InputDecoration(
-                    labelText: 'Mã OTP (6 số)',
+                    labelText: 'Mã OTP (6 số, lấy từ Gmail)',
                     prefixIcon: Icon(Icons.pin),
                   ),
                 ),

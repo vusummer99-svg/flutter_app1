@@ -135,32 +135,12 @@ public class JwtService : IJwtService
 }
 
 // 3. Email Service
+// Implement thật nằm ở Services/OtpServices.cs: GmailSmtpEmailService (Gmail SMTP).
+// EmailService giả trước đây (chỉ ghi log, không gửi mail) đã bị xoá.
 public interface IEmailService
 {
-    Task SendVerificationEmailAsync(string toEmail, string code);
-    Task SendPasswordResetEmailAsync(string toEmail, string token);
-}
-
-public class EmailService : IEmailService
-{
-    private readonly ILogger<EmailService> _logger;
-
-    public EmailService(ILogger<EmailService> logger)
-    {
-        _logger = logger;
-    }
-
-    public Task SendVerificationEmailAsync(string toEmail, string code)
-    {
-        _logger.LogInformation("[EMAIL SERVICE] To: {Email} | Verification Code: {Code}", toEmail, code);
-        return Task.CompletedTask;
-    }
-
-    public Task SendPasswordResetEmailAsync(string toEmail, string token)
-    {
-        _logger.LogInformation("[EMAIL SERVICE] To: {Email} | Password Reset Token: {Token}", toEmail, token);
-        return Task.CompletedTask;
-    }
+    Task SendVerificationEmailAsync(string toEmail, string code, CancellationToken ct = default);
+    Task SendPasswordResetEmailAsync(string toEmail, string token, CancellationToken ct = default);
 }
 
 // 4. VietQR Service

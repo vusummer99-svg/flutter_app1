@@ -19,7 +19,12 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IStoragePathService, StoragePathService>();
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
-builder.Services.AddScoped<IEmailService, EmailService>();
+// OTP Gmail (gộp từ VietExplore.Api): EmailService giả đã xoá, dùng Gmail SMTP thật.
+// Secret chỉ qua biến môi trường: Smtp__Secret, EmailVerification__OtpHmacKey.
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.Configure<EmailVerificationOptions>(builder.Configuration.GetSection("EmailVerification"));
+builder.Services.AddScoped<IEmailService, GmailSmtpEmailService>();
+builder.Services.AddScoped<IOtpService, OtpService>();
 builder.Services.AddScoped<IVietQrService, VietQrService>();
 builder.Services.AddScoped<IVNPayService, VNPayService>();
 

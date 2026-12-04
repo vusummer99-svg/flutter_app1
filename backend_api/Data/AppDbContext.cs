@@ -17,6 +17,7 @@ public class AppDbContext : DbContext
     public DbSet<OrderDetail> OrderDetails => Set<OrderDetail>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<HealthProfile> HealthProfiles => Set<HealthProfile>();
+    public DbSet<OtpCode> OtpCodes => Set<OtpCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,6 +57,18 @@ public class AppDbContext : DbContext
             .WithOne(u => u.HealthProfile)
             .HasForeignKey<HealthProfile>(hp => hp.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // OtpCode — bảng OtpCodes (gộp từ VietExplore.Api)
+        modelBuilder.Entity<OtpCode>(entity =>
+        {
+            entity.ToTable("OtpCodes", t => t.HasCheckConstraint("CK_OtpCodes_Purpose",
+                "[Purpose] IN ('register', 'reset_password')"));
+            entity.HasIndex(o => new { o.Email, o.Purpose, o.IsUsed, o.CreatedAt });
+            entity.HasOne(o => o.User)
+                .WithMany(u => u.OtpCodes)
+                .HasForeignKey(o => o.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         // Indices
         modelBuilder.Entity<User>()

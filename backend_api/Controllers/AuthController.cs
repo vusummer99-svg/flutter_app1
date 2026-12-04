@@ -15,13 +15,13 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly IJwtService _jwtService;
-    private readonly IEmailService _emailService;
+    private readonly IOtpService _otpService; // OTP dùng IEmailService (Gmail) bên trong
 
-    public AuthController(AppDbContext context, IJwtService jwtService, IEmailService emailService)
+    public AuthController(AppDbContext context, IJwtService jwtService, IOtpService otpService)
     {
         _context = context;
         _jwtService = jwtService;
-        _emailService = emailService;
+        _otpService = otpService;
     }
 
     [HttpPost("register")]
@@ -41,8 +41,6 @@ public class AuthController : ControllerBase
             await _context.SaveChangesAsync();
         }
 
-        var verifyCode = new Random().Next(100000, 999999).ToString();
-
         var user = new User
         {
             Username = dto.Username,
@@ -53,7 +51,7 @@ public class AuthController : ControllerBase
             Address = dto.Address,
             RoleId = memberRole.Id,
             IsEmailVerified = false,
-            EmailVerificationCode = verifyCode,
+            EmailVerificationCode = null, // OTP mới lưu ở bảng OtpCodes (hash HMAC), không lưu plaintext ở đây nữa
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
@@ -73,16 +71,27 @@ public class AuthController : ControllerBase
         });
         await _context.SaveChangesAsync();
 
-        await _emailService.SendVerificationEmailAsync(user.Email, verifyCode);
-
-        var token = _jwtService.GenerateToken(user, memberRole.Name);
-
-        return Ok(new AuthResponseDto
+        // Gửi OTP thật qua Gmail (bảng OtpCodes, hạn 5 phút).
+        // Không trả JWT và không trả mã OTP trong response — user phải lấy mã từ Gmail.
+        try
         {
-            Token = token,
-            Expiration = DateTime.UtcNow.AddHours(72),
-            User = MapToUserDto(user, memberRole.Name),
-            VerificationCode = verifyCode
+            await _otpService.SendOtpAsync(user.Email, "register");
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Chưa cấu hình Gmail (Smtp__Secret / EmailVerification__OtpHmacKey) hoặc Gmail từ chối.
+            // Tài khoản đã tạo, user dùng nút Gửi lại mã sau khi cấu hình xong.
+            return StatusCode(201, new
+            {
+                message = "Đã tạo tài khoản, nhưng chưa gửi được mã OTP: " + ex.Message,
+                user = MapToUserDto(user, memberRole.Name)
+            });
+        }
+
+        return StatusCode(201, new
+        {
+            message = "Đăng ký thành công. Mã OTP 6 số đã được gửi về Gmail, có hiệu lực 5 phút.",
+            user = MapToUserDto(user, memberRole.Name)
         });
     }
 
@@ -98,6 +107,9 @@ public class AuthController : ControllerBase
 
         if (!user.IsActive)
             return StatusCode(403, new { message = "Tài khoản của bạn đã bị khóa bởi Quản trị viên." });
+
+        if (!user.IsEmailVerified)
+            return StatusCode(403, new { message = "Tài khoản chưa xác thực email. Vui lòng nhập mã OTP đã gửi về Gmail." });
 
         var roleName = user.Role?.Name ?? "Member";
         var token = _jwtService.GenerateToken(user, roleName);
@@ -213,27 +225,48 @@ public class AuthController : ControllerBase
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
         if (user == null)
+            // Chống dò email: luôn trả cùng một thông báo dù email có tồn tại hay không.
             return Ok(new { message = "Nếu email tồn tại trên hệ thống, mã khôi phục sẽ được gửi tới bạn." });
 
-        var resetToken = new Random().Next(100000, 999999).ToString();
-        user.PasswordResetToken = resetToken;
-        user.PasswordResetExpires = DateTime.UtcNow.AddMinutes(15);
-        await _context.SaveChangesAsync();
+        try
+        {
+            var waitSeconds = await _otpService.SendOtpAsync(user.Email, "reset_password");
+            if (waitSeconds > 0)
+                return StatusCode(429, new { error = "too_many_requests", message = $"Vui lòng chờ {waitSeconds} giây trước khi gửi lại mã." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(502, new { error = "email_send_failed", message = "Chưa gửi được email OTP: " + ex.Message });
+        }
 
-        await _emailService.SendPasswordResetEmailAsync(user.Email, resetToken);
-
-        return Ok(new { message = "Mã xác thực khôi phục mật khẩu đã được gửi đến email.", resetCode = resetToken });
+        // Không trả mã OTP / resetCode trong response — mã chỉ có trong Gmail.
+        return Ok(new { message = "Mã OTP 6 số đã được gửi về Gmail, có hiệu lực 5 phút." });
     }
 
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-        if (user == null || user.PasswordResetToken != dto.Token || user.PasswordResetExpires < DateTime.UtcNow)
+        if (user == null)
             return BadRequest(new { message = "Mã xác thực không hợp lệ hoặc đã hết hạn." });
 
+        var result = await _otpService.VerifyOtpAsync(user.Email, dto.Token, "reset_password");
+        var error = result.Status switch
+        {
+            OtpVerifyStatus.Success => null,
+            OtpVerifyStatus.NotFound => "Mã xác thực không hợp lệ hoặc đã hết hạn.",
+            OtpVerifyStatus.Expired => "Mã OTP đã hết hạn (5 phút). Vui lòng gửi lại mã mới.",
+            OtpVerifyStatus.TooManyAttempts => "Bạn đã nhập sai quá 5 lần, mã OTP đã bị vô hiệu hoá. Vui lòng gửi lại mã mới.",
+            OtpVerifyStatus.InvalidCode => result.AttemptsLeft > 0
+                ? $"Mã xác thực không chính xác. Bạn còn {result.AttemptsLeft} lần thử."
+                : "Mã xác thực không chính xác.",
+            _ => "Mã xác thực không hợp lệ."
+        };
+        if (error is not null)
+            return BadRequest(new { message = error });
+
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.NewPassword);
-        user.PasswordResetToken = null;
+        user.PasswordResetToken = null; // cột cũ, dọn sạch
         user.PasswordResetExpires = null;
         await _context.SaveChangesAsync();
 
@@ -247,24 +280,70 @@ public class AuthController : ControllerBase
         if (user == null)
             return NotFound(new { message = "Không tìm thấy người dùng với email này." });
 
-        var verifyCode = new Random().Next(100000, 999999).ToString();
-        user.EmailVerificationCode = verifyCode;
-        await _context.SaveChangesAsync();
+        try
+        {
+            var waitSeconds = await _otpService.SendOtpAsync(user.Email, "register");
+            if (waitSeconds > 0)
+                return StatusCode(429, new { error = "too_many_requests", message = $"Vui lòng chờ {waitSeconds} giây trước khi gửi lại mã." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(502, new { error = "email_send_failed", message = "Chưa gửi được email OTP: " + ex.Message });
+        }
 
-        await _emailService.SendVerificationEmailAsync(user.Email, verifyCode);
+        // Không trả mã OTP trong response — mã chỉ có trong Gmail.
+        return Ok(new { message = "Mã OTP 6 số đã được gửi về Gmail, có hiệu lực 5 phút." });
+    }
 
-        return Ok(new { message = "Mã xác thực email đã được tạo và gửi thành công.", code = verifyCode });
+    [HttpPost("resend-otp")]
+    public async Task<IActionResult> ResendOtp([FromBody] ResendOtpDto dto)
+    {
+        var purpose = dto.Purpose?.Trim().ToLowerInvariant() == "reset_password" ? "reset_password" : "register";
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        if (user == null)
+            // Chống dò email: luôn trả cùng một thông báo.
+            return Ok(new { message = "Nếu email tồn tại trên hệ thống, mã OTP sẽ được gửi tới bạn." });
+        if (purpose == "register" && user.IsEmailVerified)
+            return BadRequest(new { message = "Email này đã được xác thực rồi." });
+
+        try
+        {
+            var waitSeconds = await _otpService.SendOtpAsync(user.Email, purpose);
+            if (waitSeconds > 0)
+                return StatusCode(429, new { error = "too_many_requests", message = $"Vui lòng chờ {waitSeconds} giây trước khi gửi lại mã." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(502, new { error = "email_send_failed", message = "Chưa gửi được email OTP: " + ex.Message });
+        }
+
+        return Ok(new { message = "Mã OTP 6 số đã được gửi lại về Gmail, có hiệu lực 5 phút." });
     }
 
     [HttpPost("verify-email")]
     public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailDto dto)
     {
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-        if (user == null || user.EmailVerificationCode != dto.Code)
+        if (user == null)
             return BadRequest(new { message = "Mã xác nhận email không chính xác." });
 
+        var result = await _otpService.VerifyOtpAsync(user.Email, dto.Code, "register");
+        var error = result.Status switch
+        {
+            OtpVerifyStatus.Success => null,
+            OtpVerifyStatus.NotFound => "Mã xác nhận email không chính xác hoặc đã hết hạn.",
+            OtpVerifyStatus.Expired => "Mã OTP đã hết hạn (5 phút). Vui lòng gửi lại mã mới.",
+            OtpVerifyStatus.TooManyAttempts => "Bạn đã nhập sai quá 5 lần, mã OTP đã bị vô hiệu hoá. Vui lòng gửi lại mã mới.",
+            OtpVerifyStatus.InvalidCode => result.AttemptsLeft > 0
+                ? $"Mã xác nhận email không chính xác. Bạn còn {result.AttemptsLeft} lần thử."
+                : "Mã xác nhận email không chính xác.",
+            _ => "Mã xác nhận email không chính xác."
+        };
+        if (error is not null)
+            return BadRequest(new { message = error });
+
         user.IsEmailVerified = true;
-        user.EmailVerificationCode = null;
+        user.EmailVerificationCode = null; // cột cũ, dọn sạch
         await _context.SaveChangesAsync();
 
         return Ok(new { message = "Xác thực email thành công." });

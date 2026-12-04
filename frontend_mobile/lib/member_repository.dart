@@ -119,14 +119,31 @@ class MemberRepository {
       );
       final data = jsonDecode(utf8.decode(res.bodyBytes));
       if (res.statusCode == 200 || res.statusCode == 201) {
-        final otp = data['verificationCode'] ?? data['code'];
+        // Backend mới không trả mã OTP trong response nữa — mã chỉ có trong Gmail.
         return AuthenResult(
           success: true,
-          message: data['message'] ?? 'Đăng ký thành công!',
-          data: otp,
+          message: data['message'] ?? 'Đăng ký thành công! Mã OTP đã gửi về Gmail.',
         );
       }
       return AuthenResult(success: false, message: data['message'] ?? 'Đăng ký thất bại.');
+    } catch (e) {
+      return AuthenResult(success: false, message: 'Lỗi: $e');
+    }
+  }
+
+  static Future<AuthenResult> resendOtp(String email, String purpose) async {
+    try {
+      final url = Uri.parse('${ApiConstants.baseUrl}/api/auth/resend-otp');
+      final res = await http.post(
+        url,
+        headers: await _getHeaders(),
+        body: jsonEncode({'email': email, 'purpose': purpose}),
+      );
+      final data = jsonDecode(utf8.decode(res.bodyBytes));
+      return AuthenResult(
+        success: res.statusCode == 200,
+        message: data['message'] ?? (res.statusCode == 200 ? 'Mã OTP đã được gửi lại!' : 'Gửi lại mã thất bại.'),
+      );
     } catch (e) {
       return AuthenResult(success: false, message: 'Lỗi: $e');
     }
@@ -141,11 +158,10 @@ class MemberRepository {
         body: jsonEncode({'email': email}),
       );
       final data = jsonDecode(utf8.decode(res.bodyBytes));
-      final otp = data['code'] ?? data['verifyCode'];
+      // Backend mới không trả mã OTP trong response nữa — mã chỉ có trong Gmail.
       return AuthenResult(
         success: res.statusCode == 200,
         message: data['message'] ?? (res.statusCode == 200 ? 'Mã xác thực đã được gửi!' : 'Gửi yêu cầu thất bại.'),
-        data: otp,
       );
     } catch (e) {
       return AuthenResult(success: false, message: 'Lỗi: $e');
@@ -179,11 +195,10 @@ class MemberRepository {
         body: jsonEncode({'email': email}),
       );
       final data = jsonDecode(utf8.decode(res.bodyBytes));
-      final otp = data['resetCode'] ?? data['code'] ?? data['token'];
+      // Backend mới không trả mã OTP trong response nữa — mã chỉ có trong Gmail.
       return AuthenResult(
         success: res.statusCode == 200,
         message: data['message'] ?? (res.statusCode == 200 ? 'Mã xác thực đã được gửi!' : 'Gửi yêu cầu thất bại.'),
-        data: otp,
       );
     } catch (e) {
       return AuthenResult(success: false, message: 'Lỗi: $e');
