@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="shortcut icon" href="flutter.png" type="image/x-icon">
+    <link rel="icon" href="flutter.png" type="image/x-icon">
+    <title>Requirement Flutter</title>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg title" data-bs-theme="dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="/">CEB</a>
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarMain">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="/flutter">Flutter</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" href="/flutter/requirement.html">Requirement Flutter</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+    <div class="container-fluid">
+        <h1 class="center">Requirement Flutter</h1>
+        <p>Yêu cầu bắt buộc: Sử dụng <b>Flutter ngôn ngữ dart</b>, Sử dụng database <b>SQLite</b> để lưu trữ trên điện thoại, Sử dụng <b>Rest API C# net core 10 + SQL Server</b> để lưu trữ liệu liệu.</p>
+        <p>Lưu ý: Sinh viên sử dụng công nghệ khác sẽ không được tính điểm</p>
+        <h2>Các chức năng bắt buộc phải có</h2>
+        <table class="table table-bordered">
+            <tr>
+                <th>Chức năng</th>
+                <th>Yêu cầu</th>
+                <th>Điểm</th>
+            </tr>
+            <tr>
+                <th colspan="2">Nhóm xác thực người dùng</th>
+                <td>Tổng 2.25 điểm + 0.75 điểm dùng API</td>
+            </tr>
+            <tr>
+                <td>Đăng ký người dùng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Đăng nhập</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Đổi mật khẩu</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Quản lý member</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Quản lý role người dùng</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Chức năng thoát (logout)</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Phân quyền cho người dùng (Member và Admin)</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Xác thực người dùng qua email</td>
+                <td>Điểm cộng</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Quên mật khẩu</td>
+                <td>Điểm cộng</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Đăng nhập bằng gmail, facebook, zalo</td>
+                <td>Điểm cộng</td>
+                <td>3 * 0.5 điểm</td>
+            </tr>
+            <tr>
+                <th colspan="2">Quản lý doanh mục dành cho admin</th>
+                <td>Tổng 1.25 điểm  + 0.5 điểm dùng API</td>
+            </tr>
+            <tr>
+                <td>Hiển thị doanh mục</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Thêm doanh mục</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Xóa doanh mục</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Kiểm tra doanh mục có tồn tại sản phẩm trước khi xóa</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Sửa doanh mục</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+            </tr>
+            <tr>
+                <td>Upload hình ảnh xử lý cả 3 trường hợp (Thêm, Xóa, Sửa)</td>
+                <td>điểm cộng</td>
+                <td>0.75 điểm</td>
+            </tr>
+            <tr>
+                <th colspan="2">Quản lý sản phẩm theo từng doanh mục<br>Phải có upload file và phân trang</th>
+                <td>Tổng 2 điểm + 0.75 điểm dùng API</td>
+            </tr>
+            <tr>
+                <td>Hiển thị sản phẩm có phân trang</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Thêm sản phẩm (phải có upload hình ảnh)</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Xóa sản phẩm (phải xóa hình ảnh kèm theo)</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Sửa sản phẩm (nếu upload ảnh mới phải xóa ảnh cũ)</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+            </tr>
+            <tr>
+                <td>Kiểm tra sản phẩm có trong đơn hàng trước khi xóa</td>
+                <td>Điểm cộng</td>
+                <td>0.5 điểm</td>
+            </tr>
+           <tr>
+                <th colspan="2">Hiển thị sản phẩm trên trang chủ</th>
+                <td>Tổng 1.75 điểm + 0.5 điểm dùng API</td>
+           </tr>
+           <tr>
+                <td>Hiển thị danh mục sản phẩm</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị sản phẩm mới nhất có phân trang trên trang chủ</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị sản phẩm theo doanh mục (có phân trang + 0.25 điểm)</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Tìm kiếm sản phẩm (có phân trang + 0.25 điểm)</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị chi tiết sản phẩm</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị sản phẩm liên quan (có phân trang + 0.25 điểm)</td>
+                <td>Điểm cộng</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <th colspan="2">Quản lý giỏ hàng</th>
+                <td>Tổng 2.5 điểm + 1 điểm dùng API</td>
+           </tr>
+            <tr>
+                <td>Đặt button thêm giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25</td>
+           </tr>
+           <tr>
+                <td>Thêm sản phẩm vào giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị số lượng sản phẩm trên icon giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Hiển thị giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Cập nhật số lượng trên giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+           </tr>
+           <tr>
+                <td>Xóa sản phẩm trên giỏ hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Chức năng đặt hàng (checkout)</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+           </tr>
+           <tr>
+                <td>Chức năng hiển thị chi tiết đơn hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Chức năng tìm kiếm đơn hàng</td>
+                <td>Điểm cộng</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Chức năng thanh toán online VNPayment, VietQR</td>
+                <td>điểm cộng</td>
+                <td>2 * 0.5 điểm</td>
+           </tr>
+           <tr>
+                <th colspan="2">Quản lý đơn hàng (admin)</th>
+                <td>Tổng 0.75 điểm + 0.25 điểm dùng API</td>
+           </tr>
+           <tr>
+                <td>Hiển thị danh sách đơn hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Cập nhật trạng thái đơn hàng</td>
+                <td>Bắt buộc</td>
+                <td>0.5 điểm</td>
+           </tr>
+           <tr>
+                <td>Tìm kiếm đơn hàng</td>
+                <td>Điểm cộng</td>
+                <td>0.25 điểm</td>
+           </tr>
+           <tr>
+                <td>Lọc đơn hàng theo ngày</td>
+                <td>Điểm cộng</td>
+                <td>0.25 điểm</td>
+           </tr>
+        </table>
+        <p>Lưu ý: Ngoài các chức năng trên sinh viên phải giải trình để tính theo điểm chức năng tương đương</p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# .NET Backend
+backend_api/bin/
+backend_api/obj/
+backend_api/UploadedFiles/
+backend_api/wwwroot/uploads/
+
+# Flutter / Android
+*.apk
+frontend_mobile/android/build/
+frontend_mobile/analyze_output.txt
+frontend_mobile/test_output.png
+
+# Python
+__pycache__/
+*.pyc
